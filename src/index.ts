@@ -9,6 +9,7 @@ import passportVerificationRoutes from "./routes/passportVerification";
 import passportTalentRouter from "./routes/passportTalent";
 import aadhaarVerificationRouter from "./routes/aadhaarVerification";
 
+import adminResumes, { requireDirectoryAdmin } from "./routes/adminResumes";
 import employersRouter from "./routes/employers";
 import candidatesRouter from "./routes/candidates";
 import candidateSignupRouter from "./routes/candidateSignup";
@@ -70,11 +71,16 @@ app.use("/api/admin/analytics", analyticsRouter);
 app.use("/api/admin/jobs", jobsRouter);
 app.use("/api/admin/resources", adminWriteGuard, resourcesAdminRouter);
 app.use("/api/admin/coupons", adminWriteGuard, couponsAdminRouter);
-app.use("/api/admin/candidates", adminWriteGuard, candidatesRouter);
-app.use("/api/admin/job-seekers", adminWriteGuard, candidatesRouter);
+app.use("/api/admin/resumes", adminResumes);
+const directoryGuard: express.RequestHandler = (req, res, next) => {
+  if (req.method === "DELETE") return requireDirectoryAdmin(req, res, next);
+  return adminWriteGuard(req, res, next);
+};
+app.use("/api/admin/candidates", directoryGuard, candidatesRouter);
+app.use("/api/admin/job-seekers", directoryGuard, candidatesRouter);
 app.use("/api/admin/proposals", adminWriteGuard, proposalsRouter);
-app.use("/api/admin/employers", adminWriteGuard, employersRouter);
-app.use("/api/admin/Employers", adminWriteGuard, employersRouter);
+app.use("/api/admin/employers", directoryGuard, employersRouter);
+app.use("/api/admin/Employers", directoryGuard, employersRouter);
 app.use("/api/admin/companies", adminWriteGuard, companiesRouter);
 app.use("/api/admin/categories", adminWriteGuard, categoriesRouter);
 app.use("/api/admin/ambassadors", adminWriteGuard, ambassadorsRouter);

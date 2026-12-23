@@ -4,6 +4,7 @@ import { supabase } from "../db";
 export type AppRole = "candidate" | "Employer" | "ambassador" | "admin";
 
 export type AuthContext = {
+  directoryAdmin?: boolean;
   provider: "supabase" | "firebase" | "development";
   uid: string | null;
   email: string | null;
@@ -77,6 +78,7 @@ async function resolveFirebaseToken(token: string): Promise<AuthContext | null> 
       localId?: string;
       email?: string;
       displayName?: string;
+      emailVerified?: boolean;
       customAttributes?: string;
     }>;
   };
@@ -94,8 +96,21 @@ async function resolveFirebaseToken(token: string): Promise<AuthContext | null> 
     }
   }
 
+  // The Firebase lookup above verified the token. Check this session's provider,
+  // not a role supplied by the browser or another provider linked to the user.
+  let googleLogin = false;
+  try {
+    const claims = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString());
+    googleLogin = claims.firebase?.sign_in_provider === "google.com";
+  } catch {
+    return null;
+  }
+
   return {
     provider: "firebase",
+    directoryAdmin: user.emailVerified === true &&
+      user.email?.toLowerCase() === (process.env.DIRECTORY_ADMIN_EMAIL || "rawataryan691@gmail.com").trim().toLowerCase() &&
+      googleLogin,
     uid: user.localId ?? null,
     email: user.email?.toLowerCase() ?? null,
     role,
