@@ -40,7 +40,7 @@ export async function validateCouponForOrder(codeValue: unknown, planId: string,
   const now = Date.now();
   if (!coupon.active) return { valid: false as const, error: "Coupon is inactive" };
   if (coupon.starts_at && new Date(coupon.starts_at).getTime() > now) return { valid: false as const, error: "Coupon is not active yet" };
-  if (coupon.expires_at && new Date(coupon.expires_at).getTime() < now) return { valid: false as const, error: "Coupon has expired" };
+  if (coupon.expires_at && new Date(coupon.expires_at).getTime() <= now) return { valid: false as const, error: "Coupon has expired" };
   if (coupon.max_uses != null && coupon.used_count >= coupon.max_uses) return { valid: false as const, error: "Coupon usage limit has been reached" };
   if (baseAmount < Number(coupon.min_order_amount || 0)) return { valid: false as const, error: "Order amount is below the coupon minimum" };
   if (Array.isArray(coupon.applicable_plans) && coupon.applicable_plans.length && !coupon.applicable_plans.includes(planId)) {
